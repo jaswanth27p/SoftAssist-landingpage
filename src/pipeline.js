@@ -80,7 +80,6 @@ const FX = {
     vec2 d = (vUv - .5) * uVel * .012;                                // scroll speed splits the colour channels
     vec3 col = vec3(texture2D(tDiffuse, vUv + d).r, texture2D(tDiffuse, vUv).g, texture2D(tDiffuse, vUv - d).b);
     col *= 1. - .35 * smoothstep(.4, 1., length(vUv - .5) * 1.3);       // vignette
-    col += (fract(sin(dot(vUv * 800. + uTime, vec2(12.9898, 78.233))) * 43758.5453) - .5) * .016; // grain
     gl_FragColor = vec4(col, 1.);
   }`,
 }

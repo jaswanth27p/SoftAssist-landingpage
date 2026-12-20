@@ -8,7 +8,8 @@ import { buildRoom, loadModels, RW, RD, RH } from './room.js'
 const ROOMS = [[-1, 0, 'tired'], [1, -64, 'busy'], [-1, -128, 'relaxed']], FLOOR = 5, TOP = 64
 
 export function createWorld(renderer) {
-  const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(52, 1, 0.1, 1400)
+  renderer.shadowMap.autoUpdate = false
+  const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(52, 1, 0.3, 4500)
   const fog = new THREE.FogExp2(0x0b1236, 0.004); scene.fog = fog; scene.background = new THREE.Color(0x0b1236)
   const city = buildCity(ROOMS.map(([s, z]) => [s * P / 2, z]))
   scene.add(city.group)
@@ -21,10 +22,11 @@ export function createWorld(renderer) {
   ROOMS.forEach(([side, cz, mood]) => {
     const g = new THREE.Group(), fx = side * FACADE, far = side * (FACADE + 34), x0 = Math.min(fx, far), w = 34, top = FLOOR + RH
     const blk = (x, y, z, sx, sy, sz) => { const b = new THREE.Mesh(new THREE.BoxGeometry(sx, sy, sz), bm); b.position.set(x, y + sy / 2, z); g.add(b) }
-    blk(x0 + w / 2, 0, cz, w, FLOOR, 36); blk(x0 + w / 2, top, cz, w, TOP - top, 36)
+    const e = 0.08   // the blocks stop short of the room so no two faces share a plane
+    blk(x0 + w / 2, 0, cz, w, FLOOR - e, 36); blk(x0 + w / 2, top + e, cz, w, TOP - top - e, 36)
     const hz = RW / 2, side2 = 18 - hz
-    blk(x0 + w / 2, FLOOR, cz + hz + side2 / 2, w, RH, side2); blk(x0 + w / 2, FLOOR, cz - hz - side2 / 2, w, RH, side2)
-    blk(fx + side * (RD + (w - RD) / 2), FLOOR, cz, w - RD, RH, RW)
+    blk(x0 + w / 2, FLOOR - e, cz + hz + e + side2 / 2, w, RH + 2 * e, side2 - e); blk(x0 + w / 2, FLOOR - e, cz - hz - e - side2 / 2, w, RH + 2 * e, side2 - e)
+    blk(fx + side * (RD + e + (w - RD - e) / 2), FLOOR - e, cz, w - RD - e, RH + 2 * e, RW + 2 * e)
     const store = new THREE.Mesh(new THREE.PlaneGeometry(34, 3.4), new THREE.MeshBasicMaterial({ color: new THREE.Color(0.2, 0.3, 0.9), toneMapped: false })); store.position.set(fx + side * 0.05, 2.2, cz); store.rotation.y = side * Math.PI / 2; g.add(store)
     scene.add(g); rooms.push({ side, cz, mood, origin: new THREE.Vector3(fx, FLOOR, cz), ry: side < 0 ? Math.PI / 2 : -Math.PI / 2, room: null })
   })
@@ -34,8 +36,8 @@ export function createWorld(renderer) {
   const [A, B, C] = rooms, K = []
   const key = (T, p, l) => K.push([T, p, l])
   const inRoom = (r, T, p, l) => key(T, W(r, ...p), W(r, ...l))
-  key(0, new THREE.Vector3(0, 300, 95), new THREE.Vector3(0, 0, -25))
-  key(2.8, new THREE.Vector3(0, 150, 125), new THREE.Vector3(0, 10, -15))
+  key(0, new THREE.Vector3(330, 250, 330), new THREE.Vector3(-60, 0, -260))
+  key(2.8, new THREE.Vector3(90, 140, 220), new THREE.Vector3(0, 10, -40))
   key(4.2, new THREE.Vector3(0, 40, 105), new THREE.Vector3(-4, 8, 20))
   key(5.4, new THREE.Vector3(1, 8, 62), new THREE.Vector3(-10, 7, 8))
   key(6.4, new THREE.Vector3(-2, 7.4, 18), new THREE.Vector3(-14, 6.8, 2))
@@ -55,6 +57,7 @@ export function createWorld(renderer) {
   key(28, new THREE.Vector3(0, 26, 40), new THREE.Vector3(0, 18, -200))
   K.sort((a, b) => a[0] - b[0])
   const cP = new THREE.CatmullRomCurve3(K.map(k => k[1]), false, 'centripetal'), cL = new THREE.CatmullRomCurve3(K.map(k => k[2]), false, 'centripetal')
+  const dbg = new URLSearchParams(location.search).has('c') ? new URLSearchParams(location.search) : null   // ?room=0&c=x,y,z&l=x,y,z places the camera for checking a view
   const pos = new THREE.Vector3(), look = new THREE.Vector3(), tmp = new THREE.Vector3()
   const at = T => { let i = 0; while (i < K.length - 2 && T > K[i + 1][0]) i++; const t = Math.min(1, Math.max(0, (T - K[i][0]) / (K[i + 1][0] - K[i][0]))); return (i + t) / (K.length - 1) }
 
@@ -63,11 +66,14 @@ export function createWorld(renderer) {
     resize(a) { camera.aspect = a; camera.fov = a < 1 ? 70 : 52; camera.updateProjectionMatrix() },
     update(T, time, vel, mouse) {
       const u = at(Math.min(T, 28)); cP.getPoint(u, pos); cL.getPoint(u, look)
+      if (dbg) { const n = dbg.get('room'), p = dbg.get('c').split(',').map(Number), l = dbg.get('l').split(',').map(Number); if (n !== null) { pos.copy(W(rooms[+n], ...p)); look.copy(W(rooms[+n], ...l)) } else { pos.set(...p); look.set(...l) } }
       pos.x += mouse.x * 0.35; pos.y -= mouse.y * 0.25
       camera.position.copy(pos); camera.lookAt(look)
-      fog.density = lerp(0.0045, 0.0014, ss(20, 160, pos.y))
-      city.update(time, mouse.dt, ss(24, 27, T) * 0.9 + ss(0, 2, T) * 0.1)
-      rooms.forEach(r => { if (r.room) r.room.update(time, pos.distanceTo(r.origin) < 26) })
+      fog.density = lerp(0.0045, 0.00085, ss(20, 220, pos.y))
+      city.update(time, mouse.dt, ss(24, 27, T) * 0.9 + ss(0, 2, T) * 0.1, camera.position)
+      let near = false
+      rooms.forEach(r => { const a = pos.distanceTo(r.origin) < 26; near = near || a; if (r.room) r.room.update(time, a) })
+      renderer.shadowMap.needsUpdate = near || !this.shadowed; this.shadowed = true   // shadows only re-render while the camera is in a room
     },
   }
   world.ready = loadModels().then(models => {
