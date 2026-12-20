@@ -129,8 +129,8 @@ export function buildRoom(kind, models) {
     box(1.8, 0.01, 1.2, M(0x39477f, 1), -0.6, 0.01, -2.2, g)
   } else {
     // bright, tidy and lived-in: rug, plants, sofa, TV and console, string lights, art
-    const rug = cyl(1.3, 0.015, M(0xe8ecfa, 1), -0.2, 0.01, -2.6, g, 48); rug.scale.z = 0.7
-    cyl(0.85, 0.017, M(0x3a5bff, 1), -0.2, 0.012, -2.6, g, 48).scale.z = 0.7
+    const rug = cyl(1.3, 0.015, M(0x9aa3c8, 1), -0.2, 0.01, -2.6, g, 48); rug.scale.z = 0.7
+    cyl(0.85, 0.017, M(0x2a43c0, 1), -0.2, 0.012, -2.6, g, 48).scale.z = 0.7
     box(1.55, 0.28, 2.05, M(0xd5dbee, 0.6), 2.85, 0.24, -5.0, g); box(1.5, 0.16, 2.0, M(0xffffff, 0.95), 2.85, 0.46, -5.0, g)
     box(1.5, 0.08, 1.0, M(0x3a5bff, 0.95), 2.85, 0.55, -4.6, g); box(0.55, 0.12, 0.35, M(0xf7f9ff, 0.95), 2.85, 0.6, -5.8, g)
     use('modern_wooden_cabinet', 1.9, 0.4, 0, -D + 0.45, 0); use('steel_frame_shelves_01', 1.9, -2.7, 0, -D + 0.3, 0)
