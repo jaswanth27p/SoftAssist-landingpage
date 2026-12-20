@@ -9,9 +9,9 @@ import { drawDay, drawAssist, drawAssistant } from './roomscreens.js'
 
 export const RW = 7.5, RD = 6, RH = 3.2, WIN = { w: 4.6, h: 1.7, y: 0.9 }
 const NAMES = ['person', 'book_encyclopedia_set_01', 'standing_picture_frame_01', 'ceramic_vase_02', 'ceramic_vase_04', 'Television_01', 'boombox', 'classic_laptop', 'stationery_supplies', 'wooden_bookshelf_worn', 'ornate_mirror_01', 'wicker_basket_01', 'mid_century_lounge_chair', 'binder_notebook', 'chess_set', 'concrete_cat_statue', 'potted_plant_02', 'planter_box_01', 'brass_vase_01', 'office_notepads', 'standing_chalkboard_01', 'pachira_aquatica_01', 'calathea_orbifolia_01', 'drawer_cabinet', 'vintage_video_camera', 'fancy_picture_frame_01', 'jug_01', 'pot_enamel_01', 'metal_office_desk', 'modern_arm_chair_01', 'steel_frame_shelves_01', 'modern_wooden_cabinet', 'desk_lamp_arm_01', 'potted_plant_04', 'planter_box_02', 'Ukulele_01', 'rubber_duck_toy', 'throw_pillows_01', 'hanging_picture_frame_01', 'alarm_clock_01', 'sofa_03', 'gaming_console', 'side_table_01', 'wall_clock', 'modern_ceiling_lamp_01']
-export function loadModels() {
-  const l = new GLTFLoader(), out = {}
-  return Promise.all(NAMES.map(n => new Promise(r => l.load(`/models/${n}.glb`, g => { g.scene.traverse(o => { if (o.isMesh) { o.castShadow = o.receiveShadow = true; if (o.material) o.material.envMapIntensity = 0.6 } }); out[n] = g.scene; r() }, undefined, () => r())))).then(() => out)
+export function loadModels(onProgress = () => {}) {
+  const l = new GLTFLoader(), out = {}; let done = 0
+  return Promise.all(NAMES.map(n => new Promise(r => l.load(`/models/${n}.glb`, g => { g.scene.traverse(o => { if (o.isMesh) { o.castShadow = o.receiveShadow = true; if (o.material) o.material.envMapIntensity = 0.6 } }); out[n] = g.scene; onProgress(++done / NAMES.length); r() }, undefined, () => { onProgress(++done / NAMES.length); r() })))).then(() => out)
 }
 
 const tl = new THREE.TextureLoader(), cache = {}
@@ -70,11 +70,9 @@ export function buildRoom(kind, models) {
   box(0.05, 2.1, 0.95, doorM, W / 2 - 0.03, 1.05, -1.0, g); box(0.07, 0.04, 0.16, M(0xc2c8dc, 0.3, 0.8), W / 2 - 0.08, 1.0, -1.35, g)
 
   // ----- lights
-  const spot = new THREE.SpotLight({ tired: 0xffe2b8, busy: 0xdfe6ff, relaxed: 0xfff1de }[kind], { tired: 70, busy: 85, relaxed: 85 }[kind], 16, 1.5, 1, 1.5)
-  spot.position.set(0.2, H - 0.12, -D / 2 + 0.2); spot.target.position.set(0, 0, -D / 2 - 0.2); spot.castShadow = true; spot.shadow.mapSize.set(1024, 1024); spot.shadow.bias = -0.0006; spot.shadow.radius = 4
-  g.add(spot, spot.target)
-  const fill = new THREE.PointLight({ tired: 0x8a98e0, busy: 0xb8c6ff, relaxed: 0xfff0e0 }[kind], { tired: 6, busy: 10, relaxed: 10 }[kind], 10, 2); fill.position.set(0.5, H - 0.6, -D / 2 + 0.3); g.add(fill)
-  const glow = new THREE.PointLight(kind === 'relaxed' ? 0x8fb0ff : 0x5d7bff, { tired: 3, busy: 3, relaxed: 3 }[kind], 4, 2); glow.position.set(-3.1, 1.3, -3.3); g.add(glow)
+  // one shared set of lights follows the camera from room to room (see world.js); each room only says how it wants to be lit
+  const lights = { spotPos: [0.2, H - 0.12, -D / 2 + 0.2], spotTarget: [0, 0, -D / 2 - 0.2], fillPos: [0.5, H - 0.6, -D / 2 + 0.3], glowPos: [-3.1, 1.3, -3.3],
+    spotCol: { tired: 0xffe2b8, busy: 0xdfe6ff, relaxed: 0xfff1de }[kind], spotI: { tired: 70, busy: 60, relaxed: 55 }[kind], fillCol: { tired: 0x8a98e0, busy: 0xb8c6ff, relaxed: 0xfff0e0 }[kind], fillI: { tired: 6, busy: 10, relaxed: 10 }[kind], glowCol: kind === 'relaxed' ? 0x8fb0ff : 0x5d7bff, glowI: 3 }
   const lampShade = use('modern_ceiling_lamp_01', 0.7, 0.2, H - 0.7, -D / 2 + 0.2, 0, g, 'max'); if (lampShade) { lampShade.position.y = H - 0.45; lampShade.traverse(o => { if (o.isMesh && o.material.emissive) { o.material = o.material.clone(); o.material.emissiveIntensity = 0.3 } }) }
 
   // ----- desk setup
@@ -173,7 +171,7 @@ export function buildRoom(kind, models) {
     floorLamp(3.2, -0.6); cables(-2.0, -1.4); cyl(0.2, 0.4, M(0x4a5073, 0.8), 3.2, 0.2, -4.4, g); stack(-3.2, -5.4, 2)
   } else {
     // morning: everything has a place, there is warmth, plants and art, and the assistant is on
-    rug(1.6, 0x9aa8d8, 0x5a6fd0, -0.5, -2.5)
+    rug(1.6, 0x56628c, 0x3347a8, -0.5, -2.5)
     mug(-W / 2 + 0.9, dz + 0.55); use('rubber_duck_toy', 0.12, -W / 2 + 0.6, 0.76, dz + 0.55, 1.2); use('stationery_supplies', 0.25, -W / 2 + 0.7, 0.76, dz - 0.9, 0.2); use('potted_plant_04', 0.35, -W / 2 + 0.5, 0.76, dz - 1.1, 0)
     use('standing_picture_frame_01', 0.22, -W / 2 + 0.55, 0.76, dz + 0.95, 1.2)
     box(1.6, 0.3, 2.1, M(0xd5dbee, 0.6), 2.85, 0.15, -4.95, g); box(1.5, 0.18, 2.0, M(0xffffff, 0.95), 2.85, 0.4, -4.95, g)
@@ -197,6 +195,5 @@ export function buildRoom(kind, models) {
     live.push({ paint: t => { orbs.position.y = 1.8 + Math.sin(t * 1.3) * 0.05; orbs.rotation.x = Math.sin(t * 0.7) * 0.15 } })
   }
 
-  const rot = new THREE.Vector3()
-  return { group: g, person, update(time, active) { person.update(time); if (active) live.forEach(s => s.paint(time)) }, spot, glow, rot }
+  return { group: g, person, update(time, active) { if (!active) return; person.update(time); live.forEach(s => s.paint(time)) }, lights }
 }

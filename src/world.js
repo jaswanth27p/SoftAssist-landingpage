@@ -17,6 +17,15 @@ export function createWorld(renderer) {
   scene.add(new THREE.HemisphereLight(0x6f86e8, 0x151a3c, 0.55), moon)
   const pm = new THREE.PMREMGenerator(renderer), envScene = new THREE.Scene(); envScene.add(city.group.children[0].clone()); scene.environment = pm.fromScene(envScene).texture; scene.environmentIntensity = 0.55
 
+  // one set of room lights, handed from room to room (three lights in total instead of nine, so every shader in the scene stays cheap)
+  const spot = new THREE.SpotLight(0xffffff, 0, 16, 1.5, 1, 1.5), fill = new THREE.PointLight(0xffffff, 0, 10, 2), glow = new THREE.PointLight(0xffffff, 0, 4, 2)
+  spot.castShadow = true; spot.shadow.mapSize.set(1024, 1024); spot.shadow.bias = -0.0006; spot.shadow.radius = 4; scene.add(spot, spot.target, fill, glow)
+  let lit = -1, litK = 0, shadowWarm = 0
+  function lightRoom(i, k) {   // i = room index (or -1), k = 0..1 strength
+    const r = rooms[i]; if (i !== lit && r && r.room) { lit = i; const L = r.room.lights, g = r.room.group, v = a => g.localToWorld(new THREE.Vector3(...a))
+      spot.position.copy(v(L.spotPos)); spot.target.position.copy(v(L.spotTarget)); fill.position.copy(v(L.fillPos)); glow.position.copy(v(L.glowPos)); spot.color.set(L.spotCol); fill.color.set(L.fillCol); glow.color.set(L.glowCol); spot.userData.base = [L.spotI, L.fillI, L.glowI] }
+    const b = spot.userData.base || [0, 0, 0]; spot.intensity = b[0] * k; fill.intensity = b[1] * k; glow.intensity = b[2] * k; litK = k
+  }
   // each hero building: solid mass around the room band, the room itself on the street side
   const bm = bldgMat('#1a2147'), rooms = []
   ROOMS.forEach(([side, cz, mood]) => {
@@ -62,23 +71,30 @@ export function createWorld(renderer) {
   const at = T => { let i = 0; while (i < K.length - 2 && T > K[i + 1][0]) i++; const t = Math.min(1, Math.max(0, (T - K[i][0]) / (K[i + 1][0] - K[i][0]))); return (i + t) / (K.length - 1) }
 
   const world = {
-    scene, camera, bloom: 0.3, thresh: 1.0, theme: 'dark', hot: false, intro: 0,
+    scene, camera, bloom: 0.3, thresh: 1.25, theme: 'dark', hot: false, intro: 0,
     resize(a) { camera.aspect = a; camera.fov = a < 1 ? 70 : 52; camera.updateProjectionMatrix() },
     update(T, time, vel, mouse) {
       const u = at(Math.min(T, 28)); cP.getPoint(u, pos); cL.getPoint(u, look)
+      if (world.forced >= 0) { const r = rooms[world.forced - 1]; if (!r) { pos.set(330, 250, 330); look.set(-60, 0, -260) } else { pos.copy(W(r, 0.4, 1.7, 2.4)); look.copy(W(r, -1.5, 1.2, -3.3)) } }
       if (dbg) { const n = dbg.get('room'), p = dbg.get('c').split(',').map(Number), l = dbg.get('l').split(',').map(Number); if (n !== null) { pos.copy(W(rooms[+n], ...p)); look.copy(W(rooms[+n], ...l)) } else { pos.set(...p); look.set(...l) } }
       pos.x += mouse.x * 0.35; pos.y -= mouse.y * 0.25
       camera.position.copy(pos); camera.lookAt(look)
       fog.density = lerp(0.0045, 0.00085, ss(20, 220, pos.y))
       city.update(time, mouse.dt, ss(24, 27, T) * 0.9 + ss(0, 2, T) * 0.1, camera.position)
-      let near = false
-      rooms.forEach(r => { const a = pos.distanceTo(r.origin) < 26; near = near || a; if (r.room) r.room.update(time, a) })
-      renderer.shadowMap.needsUpdate = near || !this.shadowed; this.shadowed = true   // shadows only re-render while the camera is in a room
+      let best = -1, bd = 26
+      rooms.forEach((r, i) => { const d = pos.distanceTo(r.origin); if (d < bd) { bd = d; best = i } })
+      rooms.forEach((r, i) => r.room && r.room.update(time, i === best))
+      lightRoom(best, best < 0 ? 0 : 1 - ss(14, 26, bd))
+      renderer.shadowMap.needsUpdate = best >= 0 || shadowWarm++ < 6   // shadows re-render only in a room; the first frames always draw one so the map exists before anything samples it
     },
   }
-  world.ready = loadModels().then(models => {
-    rooms.forEach(r => { r.room = buildRoom(r.mood, models); r.room.group.position.copy(r.origin); r.room.group.rotation.y = r.ry; scene.add(r.room.group) })
-    renderer.compile(scene, camera)
+  world.progress = 0
+  world.ready = loadModels(p => (world.progress = p * 0.7)).then(models => {
+    rooms.forEach(r => { r.room = buildRoom(r.mood, models); r.room.group.position.copy(r.origin); r.room.group.rotation.y = r.ry; r.room.group.updateMatrixWorld(true); scene.add(r.room.group) })
+    world.progress = 0.78
   })
+  // warm-up views: main renders each once behind the loader, so every shader and texture is on the GPU before the visitor scrolls
+  world.views = 1 + rooms.length; world.forced = -1
+  world.view = i => { world.forced = i }
   return world
 }
