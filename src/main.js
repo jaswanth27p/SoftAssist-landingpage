@@ -5,7 +5,7 @@ import { createWorld } from './world.js'
 import { createPipeline } from './pipeline.js'
 import { initBeats } from './text.js'
 
-const T_MAX = 14
+const T_MAX = 21
 const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches
 const weak = matchMedia('(pointer: coarse)').matches || (navigator.hardwareConcurrency || 8) <= 4
 const lenis = new Lenis({ lerp: reduce ? 1 : 0.075 })

@@ -3,7 +3,7 @@ html.lenis, html.lenis body { height: auto; }
 .lenis.lenis-smooth { scroll-behavior: auto !important; }
 body { background: #12132b; color: #eef1ff; font: 18px/1.55 -apple-system, "SF Pro Display", Inter, "Helvetica Neue", Arial, sans-serif; -webkit-font-smoothing: antialiased; cursor: none; }
 #gl { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
-.spacer { height: 1500vh; }
+.spacer { height: 2100vh; }
 
 nav { position: fixed; top: 0; left: 0; right: 0; z-index: 5; display: flex; justify-content: space-between; align-items: center; padding: 1.2rem 4vw; }
 nav img { height: 34px; }
