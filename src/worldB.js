@@ -17,7 +17,7 @@ uniform vec3 uFog;
 varying vec3 vN; varying vec2 vUv; varying float vWy, vH, vB, vDist, vHot;
 float h1(float x) { return fract(sin(x*91.3)*43758.5); }
 void main() {
-  vec3 amber = vec3(1., .42, .08);
+  vec3 accent = vec3(.227, .357, 1.);   // brand blue
   float side = 1. - step(.9, abs(vN.y));
   float ex = min(vUv.x, 1.-vUv.x);
   float edge = (1. - smoothstep(0., .09, ex)) * side;
@@ -26,8 +26,8 @@ void main() {
   float band = step(.82, fract(vWy*2.5)) * side;
   float lit = step(.55, h1(floor(vWy*2.5) + floor(vUv.x*3.)*7. + vH*13.));
   vec3 col = vec3(.02, .024, .065) + vec3(.012, .015, .035) * vN.x + vec3(.02, .03, .075) * top;   // ink-blue towers, clearly lighter than the ground
-  col += amber * ((edge*.85 + topEdge*1.1 + band*lit*.35) * (1. + vHot*1.5) + top*.04 + vHot*.12);
-  col += amber * exp(-vWy*.9) * .18 * (1. - top);                      // molten base
+  col += accent * ((edge*.85 + topEdge*1.1 + band*lit*.35) * (1. + vHot*1.5) + top*.04 + vHot*.12);
+  col += accent * exp(-vWy*.9) * .18 * (1. - top);                      // molten base
   col *= vB;
   col = mix(col, uFog, smoothstep(16., 55., vDist));
   gl_FragColor = vec4(col, 1.);
@@ -37,7 +37,7 @@ uniform vec3 uFog; varying vec3 vP;
 void main() {
   vec2 g = abs(fract(vP.xz/1.5 + .5) - .5);
   float l = 1. - smoothstep(0., .02, min(g.x, g.y));
-  vec3 col = vec3(.015, .02, .06) + vec3(1., .42, .08) * l * .2;
+  vec3 col = vec3(.015, .02, .06) + vec3(.227, .357, 1.) * l * .35;
   gl_FragColor = vec4(mix(col, uFog, smoothstep(14., 60., length(vP - cameraPosition))), 1.);
 }`
 
@@ -67,11 +67,11 @@ export function createWorldB() {
   const sparkU = { uTime: { value: 0 } }
   const sparks = new THREE.Points(sg, new THREE.ShaderMaterial({ uniforms: sparkU, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
     vertexShader: 'attribute vec3 aSeed; uniform float uTime; void main(){ vec3 p=vec3((aSeed.x-.5)*34., mod(aSeed.y*16.+uTime*(.5+aSeed.z*1.5),16.), (aSeed.z-.5)*34.); vec4 mv=modelViewMatrix*vec4(p,1.); gl_Position=projectionMatrix*mv; gl_PointSize=60.*(.3+aSeed.x)/-mv.z; }',
-    fragmentShader: 'void main(){ float a=smoothstep(.5,0.,length(gl_PointCoord-.5)); gl_FragColor=vec4(vec3(1.,.5,.15)*a,1.); }' }))
+    fragmentShader: 'void main(){ float a=smoothstep(.5,0.,length(gl_PointCoord-.5)); gl_FragColor=vec4(vec3(.6,.7,1.)*a,1.); }' }))
   sparks.frustumCulled = false; scene.add(sparks)
   // the five role agents circling above the city
   const top = new THREE.Vector3(), waves = []
-  const roles = ['#ffffff', '#ff8a1f', '#ffffff', '#ff8a1f', '#ffffff'].map(c => { const m = new THREE.Mesh(new THREE.SphereGeometry(0.22, 16, 12), new THREE.MeshBasicMaterial({ color: c })); scene.add(m); return m })
+  const roles = ['#ffffff', '#3a5bff', '#ffffff', '#3a5bff', '#ffffff'].map(c => { const m = new THREE.Mesh(new THREE.SphereGeometry(0.22, 16, 12), new THREE.MeshBasicMaterial({ color: c })); scene.add(m); return m })
 
   return {
     scene, camera, bloom: 0.1, thresh: 0.85, theme: 'dark', hot: false,

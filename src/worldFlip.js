@@ -1,6 +1,6 @@
-// World 1, "The Flip Wall": a wall of tiles; one wave flips them all to reveal the brand mark. Hover paints amber flips, click sends a shockwave.
+// World 1, "The Flip Wall": a wall of tiles; one wave flips them all to reveal the brand mark. Hover paints white flips, click sends a shockwave.
 import * as THREE from 'three'
-import { ss, lerp, rng, ray, v2, AMBER } from './util.js'
+import { ss, lerp, rng, ray, v2, BLUE } from './util.js'
 
 export function createFlip() {
   const bg = new THREE.Color('#0c0d24'), scene = new THREE.Scene(); scene.background = bg
@@ -36,12 +36,12 @@ export function createFlip() {
       for (let i = 0; i < n; i++) {
         let h = heat[i]*k
         const dd = Math.hypot(tx[i] - px, ty[i] - py)
-        if (dd < 1.3) h = Math.max(h, 1 - dd/1.3)                                   // hover: tiles near the cursor flip to amber and flip back
+        if (dd < 1.3) h = Math.max(h, 1 - dd/1.3)                                   // hover: tiles near the cursor flip to white and flip back
         for (const w of waves) { const e = Math.abs(dd0(tx[i] - w.x, ty[i] - w.y) - w.t); if (e < 0.9) h = Math.max(h, (1 - e/0.9)*(1 - w.t/9)) }
         heat[i] = h
         const u = (i % COLS)/COLS + jit[i]*0.1, fp = ss(u*0.9, u*0.9 + 0.22, wave)
         d.position.set(tx[i]*P, ty[i]*P, 0); d.rotation.set(fp*Math.PI + h*Math.PI, 0, 0); d.updateMatrix(); inst.setMatrixAt(i, d.matrix)
-        inst.setColorAt(i, h > 0.5 ? AMBER : fp > 0.5 ? back[i] : front[i])
+        inst.setColorAt(i, h > 0.5 ? WH : fp > 0.5 ? back[i] : front[i])
       }
       inst.instanceMatrix.needsUpdate = true; inst.instanceColor.needsUpdate = true
       const f = ss(0, 2.0, T), nr = this.aspect < 0.9

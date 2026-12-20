@@ -1,6 +1,6 @@
 // World C, "The Blueprint": pale drafting paper, ink lines; the camera rides a pipeline while signals light up its nodes.
 import * as THREE from 'three'
-import { ss, lerp, clamp, rng, ray, v2, AMBER } from './util.js'
+import { ss, lerp, clamp, rng, ray, v2, BLUE } from './util.js'
 
 export function createWorldC() {
   const paper = new THREE.Color('#eef1f6'), ink = new THREE.Color('#1b2340'), blue = new THREE.Color('#3a5bff'), white = new THREE.Color('#ffffff')
@@ -35,8 +35,8 @@ export function createWorldC() {
     fragmentShader: 'uniform vec3 uInk; varying vec3 vP; void main(){ vec2 a=abs(fract(vP.xz+.5)-.5), b=abs(fract(vP.xz/5.+.5)-.5)*5.; float l=1.-smoothstep(0.,.03,min(a.x,a.y)); float M=1.-smoothstep(0.,.05,min(b.x,b.y)); float d=length(vP-cameraPosition); gl_FragColor=vec4(uInk,(l*.1+M*.25)*(1.-smoothstep(10.,45.,d))); }' }))
   grid.position.y = -3.5; scene.add(grid)
   // signals
-  const sigs = Array.from({ length: 8 }, () => { const m = new THREE.Mesh(new THREE.SphereGeometry(0.16, 12, 8), new THREE.MeshBasicMaterial({ color: AMBER })); scene.add(m); return m })
-  const pulses = [], pool = Array.from({ length: 6 }, () => { const m = new THREE.Mesh(new THREE.SphereGeometry(0.22, 14, 10), new THREE.MeshBasicMaterial({ color: AMBER })); m.visible = false; scene.add(m); return m })
+  const sigs = Array.from({ length: 8 }, () => { const m = new THREE.Mesh(new THREE.SphereGeometry(0.16, 12, 8), new THREE.MeshBasicMaterial({ color: BLUE })); scene.add(m); return m })
+  const pulses = [], pool = Array.from({ length: 6 }, () => { const m = new THREE.Mesh(new THREE.SphereGeometry(0.22, 14, 10), new THREE.MeshBasicMaterial({ color: BLUE })); m.visible = false; scene.add(m); return m })
   // floating ink specks
   const dg = new THREE.BufferGeometry(), dp = new Float32Array(1800)
   for (let i = 0; i < 1800; i += 3) { dp[i] = (R()-.5)*30; dp[i+1] = (R()-.5)*12; dp[i+2] = 6 - R()*90 }
@@ -71,7 +71,7 @@ export function createWorldC() {
         n.g.scale.setScalar(Math.max(1e-4, s*0.8*(1 + 0.18*n.hov)))
         n.sats.forEach(x => { x.g.scale.setScalar(Math.max(1e-4, s*x.g.userData.base*(1 + 0.18*n.hov))); x.fill.material.color.lerp(n.hov > 0.5 ? blue : white, 0.2) })
         const act = su.some(x => Math.abs(x - n.u) < 0.018) || pulses.some(p => Math.abs(p.u - n.u) < 0.02) ? 1 : 0
-        n.fill.material.color.lerp(act ? AMBER : n.hov > 0.5 ? blue : white, 0.18)
+        n.fill.material.color.lerp(act ? BLUE : n.hov > 0.5 ? ink : white, 0.18)
       })
     },
   }

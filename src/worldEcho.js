@@ -1,6 +1,6 @@
 // World 3, "The Echo": a poster of concentric rings in the brand palette that pulse outward like a voice. Hover raises rings, click sends a ripple.
 import * as THREE from 'three'
-import { ss, lerp, clamp, ray, v2, AMBER } from './util.js'
+import { ss, lerp, clamp, ray, v2, BLUE } from './util.js'
 import { makeMark } from './mark.js'
 
 export function createEcho() {
@@ -12,7 +12,7 @@ export function createEcho() {
   scene.add(key)
   const root = new THREE.Group(); scene.add(root)
   const floor = new THREE.Mesh(new THREE.PlaneGeometry(200, 200).rotateX(-Math.PI/2), new THREE.MeshStandardMaterial({ color: bg, roughness: 1 })); floor.receiveShadow = true; scene.add(floor)
-  const N = 12, INK = new THREE.Color('#12132b'), PAPER = new THREE.Color('#f4f6fb'), tmpc = new THREE.Color()   // rings are strictly black and white; hover turns one blue, a click ripple turns them orange
+  const N = 12, INK = new THREE.Color('#12132b'), PAPER = new THREE.Color('#f4f6fb'), tmpc = new THREE.Color()   // rings are strictly black and white
   const rings = Array.from({ length: N }, (_, i) => {
     const outer = 1.3 + i*0.5, inner = outer - 0.4, sh = new THREE.Shape(); sh.absarc(0, 0, outer, 0, Math.PI*2, false)
     const hole = new THREE.Path(); hole.absarc(0, 0, inner, 0, Math.PI*2, true); sh.holes.push(hole)
@@ -36,7 +36,7 @@ export function createEcho() {
         hov[i] += ((over < 0 ? 0 : Math.max(0, 1 - Math.abs(i - over)*0.5)) - hov[i])*Math.min(1, dt*10)   // hovered ring and its neighbours rise
         pulse[i] = Math.max(0, 1 - Math.abs(i - (time - ripple)*9)*0.45)*Math.max(0, 1 - (time - ripple)/1.6)  // click: a ripple runs outward
         const g = ss(5.0 + i*0.04, 5.7 + i*0.04, T), wave = 0.5 + 0.5*Math.sin(i*0.7 - time*2.2)
-        m.material.color.copy(i % 2 ? PAPER : INK).lerp(AMBER, ss(0.35, 0.5, Math.max(hov[i], pulse[i])))   // hover and click ripple = orange (the one accent)   // cyan = voice wave, amber = your action
+        m.material.color.copy(i % 2 ? PAPER : INK).lerp(i % 2 ? INK : PAPER, ss(0.35, 0.5, Math.max(hov[i], pulse[i])))   // hover / click ripple invert the ring (ink <-> paper)
         m.scale.y = Math.max(1e-3, g*(0.15 + amp*wave*0.8 + hov[i]*0.5 + pulse[i]*0.9))
       })
       mic.position.y = 1.6 + amp*(0.5 + 0.35*Math.sin(time*3.2)); mic.rotation.z = time*0.6

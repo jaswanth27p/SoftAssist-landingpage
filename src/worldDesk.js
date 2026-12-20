@@ -1,11 +1,11 @@
 // World 2, "The Desk": a clay diorama. Windows drop onto a plinth, a cursor visits each and ticks it done. "It works the way you do."
 import * as THREE from 'three'
-import { ss, lerp, clamp, rng, ray, v2, AMBER } from './util.js'
+import { ss, lerp, clamp, rng, ray, v2, BLUE } from './util.js'
 
 function lightCard(kind, R) {
   const c = document.createElement('canvas'); c.width = 512; c.height = 330; const g = c.getContext('2d')
   g.fillStyle = '#ffffff'; g.fillRect(0, 0, 512, 330); g.fillStyle = '#eef1f8'; g.fillRect(0, 0, 512, 46)
-  ;['#ff6b6b', '#ffd34d', '#5be584'].forEach((col, i) => { g.fillStyle = col; g.beginPath(); g.arc(26 + i*22, 23, 7, 0, 7); g.fill() })
+  ;['#12132b', '#3a5bff', '#c9d0e4'].forEach((col, i) => { g.fillStyle = col; g.beginPath(); g.arc(26 + i*22, 23, 7, 0, 7); g.fill() })
   for (let r = 0; r < 6; r++) {
     const y = 76 + r*40
     if (kind % 3 === 0) { g.fillStyle = '#c5ccdf'; g.fillRect(28, y, 140 + R()*320, 12) }
@@ -27,7 +27,7 @@ export function createDesk() {
   const plinth = new THREE.Mesh(new THREE.BoxGeometry(14, 0.5, 9), new THREE.MeshStandardMaterial({ color: 0xf6f8fc, roughness: 0.8 })); plinth.position.y = -0.25; plinth.receiveShadow = true; plinth.castShadow = true; root.add(plinth)
 
   const geo = new THREE.BoxGeometry(2.2, 1.45, 0.07), white = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.7 }), blue = new THREE.MeshStandardMaterial({ color: 0x3a5bff, roughness: 0.5 })
-  const tick = new THREE.MeshStandardMaterial({ color: AMBER, roughness: 0.4 })
+  const tick = new THREE.MeshStandardMaterial({ color: BLUE, roughness: 0.4 })
   const cards = Array.from({ length: 9 }, (_, k) => {
     const m = new THREE.Mesh(geo, [white, white, white, white, new THREE.MeshStandardMaterial({ map: lightCard(k, R), roughness: 0.7 }), white]); m.castShadow = m.receiveShadow = true
     const b = new THREE.Mesh(new THREE.SphereGeometry(0.17, 20, 14), tick); b.position.set(0.95, 0.55, 0.12); m.add(b); root.add(m)

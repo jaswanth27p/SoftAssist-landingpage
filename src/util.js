@@ -4,4 +4,4 @@ export const lerp = (a, b, t) => a + (b - a) * t
 export const rng = s => () => (s = (s * 16807) % 2147483647) / 2147483647 // seeded: identical layout every load
 import * as THREE from 'three'
 export const ray = new THREE.Raycaster(), v2 = new THREE.Vector2()
-export const AMBER = new THREE.Color('#ff8a1f')   // theme: ink + paper + brand blue, with amber reserved for the visitor's actions
+export const BLUE = new THREE.Color('#3a5bff')   // theme: only ink, paper and this one brand blue
