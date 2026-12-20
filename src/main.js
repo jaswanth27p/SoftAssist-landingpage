@@ -5,7 +5,7 @@ import { createWorld } from './world.js'
 import { createPipeline } from './pipeline.js'
 import { initBeats } from './text.js'
 
-const T_MAX = 21
+const T_MAX = 28
 const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches
 const weak = matchMedia('(pointer: coarse)').matches || (navigator.hardwareConcurrency || 8) <= 4
 const lenis = new Lenis({ lerp: reduce ? 1 : 0.075 })
@@ -14,7 +14,8 @@ const renderer = new THREE.WebGLRenderer({ canvas: document.getElementById('gl')
 const dpr = Math.min(devicePixelRatio, weak ? 1 : 1.5)
 renderer.setPixelRatio(dpr); renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap
 renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.2
-const world = createWorld()
+const world = createWorld(renderer)
+let ready = false; world.ready.then(() => (ready = true))
 const pipe = createPipeline(renderer)
 const beats = initBeats()
 function resize() {
@@ -46,7 +47,7 @@ function frame(ms) {
   mouse.x += (mouse.tx - mouse.x) * 0.06; mouse.y += (mouse.ty - mouse.y) * 0.06
 
   // loader counts up, then the hero condenses by itself
-  if (started === null && time > 0.4) started = time
+  if (started === null && time > 0.4 && ready) started = time
   if (started !== null) {
     const l = clamp((time - started) / 1.2); count.textContent = Math.round(l * 100); loader.style.setProperty('--p', l)
     if (l >= 1) { loader.classList.add('done'); intro = clamp((time - started - 1.2) / 2.2) }

@@ -3,7 +3,7 @@ html.lenis, html.lenis body { height: auto; }
 .lenis.lenis-smooth { scroll-behavior: auto !important; }
 body { background: #12132b; color: #eef1ff; font: 18px/1.55 -apple-system, "SF Pro Display", Inter, "Helvetica Neue", Arial, sans-serif; -webkit-font-smoothing: antialiased; cursor: none; }
 #gl { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
-.spacer { height: 2100vh; }
+.spacer { height: 2700vh; }
 
 nav { position: fixed; top: 0; left: 0; right: 0; z-index: 5; display: flex; justify-content: space-between; align-items: center; padding: 1.2rem 4vw; }
 nav img { height: 34px; }
@@ -78,3 +78,4 @@ body { --scrim: #05061a99; } body[data-theme=light] { --scrim: #eef1f8b8; }
   .b-computer { max-width: 90vw; top: 12vh; } .b-voice { right: 5vw; left: 5vw; }
   .beat h2 { font-size: clamp(2.4rem, 12vw, 4rem); } .lead { font-size: .95rem; }
 }
+.b-how { left: 5vw; top: 15vh; max-width: 46vw; }
